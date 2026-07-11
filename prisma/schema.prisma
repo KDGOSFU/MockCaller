@@ -194,6 +194,8 @@ model TranscriptSegment {
   endMs     Int
   order     Int         // segment index for ordering
 
+  tone      String?     // LLM assigned tone tags eg: confident, nervous
+
   @@index([sessionId, order])
   @@map("transcript_segments")
 }
@@ -232,6 +234,11 @@ model EvaluationReport {
   objectionsEncountered String[]
   askMade               Boolean  @default(false)
   askAccepted           Boolean?  // null if no ask was made
+
+  // Discouraging word analysis
+  discouragingWordCount       Int       @default(0)
+  discouragingWordRate        Float     @default(0)
+  topDiscouragingWords        Json      @default("[]") // eg: [{"word":"like", "count": 14},...]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

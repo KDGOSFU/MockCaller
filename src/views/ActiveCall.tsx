@@ -388,12 +388,13 @@ useEffect(() => {
     stopWebRTC();
 
     if (sessionId) {
-      // save transcript + mark session complete
       await fetch(`/api/sessions/${sessionId}/end`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ transcript, durationSec: elapsed }),
       }).catch(console.error);
+
+      fetch(`/api/sessions/${sessionId}/evaluate`, { method: 'POST' }).catch(console.error);
     }
   }
 
