@@ -22,9 +22,9 @@ type EvalReport = {
   objectionsEncountered: string[]
   askMade: boolean
   askAccepted: boolean | null
-  fillerWordCount: number
-  fillerWordRate: number
-  topFillerWords: { word: string; count: number }[]
+  discouragingWordCount: number
+  discouragingWordRate: number
+  topDiscouragingWords: { word: string; count: number }[]
 }
 
 type RepSegment = { order: number; text: string; startMs: number; tone: string | null }
@@ -148,6 +148,19 @@ function GeneratingState() {
   )
 }
 
+function AskBadge({ askMade, askAccepted }: { askMade: boolean; askAccepted: boolean | null }) {
+  if (!askMade) {
+    return <span className={styles.outcomeBadgeNeutral}>No ask made</span>
+  }
+  if (askAccepted === true) {
+    return <span className={styles.outcomeBadgeGood}>Ask made — accepted</span>
+  }
+  if (askAccepted === false) {
+    return <span className={styles.outcomeBadgeWarning}>Ask made — declined</span>
+  }
+  return <span className={styles.outcomeBadgeNeutral}>Ask made — outcome unclear</span>
+}
+
 function AnalysisContent({
   report, segments, sessionId, backHref, scenarioId,
 }: {
@@ -206,16 +219,54 @@ function AnalysisContent({
         </article>
       </section>
 
+      {/* Strengths / Areas for Improvement — side by side */}
+      <section className={styles.analysisGrid} style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <article className={styles.panel}>
+          <div className={styles.panelHeading}><div><h2>Strengths</h2></div></div>
+          <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--outline)', lineHeight: 1.7 }}>
+            {report.strengths.map((s, i) => <li key={i}>{s}</li>)}
+          </ul>
+        </article>
+        <article className={styles.panel}>
+          <div className={styles.panelHeading}><div><h2>Areas for Improvement</h2></div></div>
+          <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--outline)', lineHeight: 1.7 }}>
+            {report.areasForImprovement.map((s, i) => <li key={i}>{s}</li>)}
+          </ul>
+        </article>
+      </section>
+
+      {/* Call outcome — ask + objections encountered */}
       <section className={styles.panel}>
         <div className={styles.panelHeading}>
-          <div><h2>Filler Words</h2><p>Based on your speech during the call.</p></div>
+          <div><h2>Call Outcome</h2><p>What actually happened during the call.</p></div>
+        </div>
+        <div style={{ marginBottom: report.objectionsEncountered.length > 0 ? 16 : 0 }}>
+          <AskBadge askMade={report.askMade} askAccepted={report.askAccepted} />
+        </div>
+        {report.objectionsEncountered.length > 0 && (
+          <>
+            <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--outline)', marginBottom: 8 }}>
+              Objections Raised
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {report.objectionsEncountered.map((obj, i) => (
+                <span key={i} className={styles.objectionChip}>{obj}</span>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className={styles.panel}>
+        <div className={styles.panelHeading}>
+          <div><h2>Discouraging Words</h2><p>Based on your speech during the call.</p></div>
         </div>
         <p style={{ margin: 0 }}>
-          <strong>{report.fillerWordCount}</strong> filler words detected — about <strong>{report.fillerWordRate}</strong> per minute.
+          <strong>{report.discouragingWordCount}</strong> discouraging words detected - about <strong>{report.discouragingWordRate}</strong> per minute.
         </p>
-        {report.topFillerWords?.length > 0 && (
+        {report.topDiscouragingWords?.length > 0 && (
           <p style={{ marginTop: 8, color: 'var(--outline)' }}>
-            Most common: {report.topFillerWords.map(w => `"${w.word}" (${w.count})`).join(', ')}
+            Most common: {report.topDiscouragingWords.map(w => `"${w.word}" (${w.count})`).join(', ')}
           </p>
         )}
       </section>

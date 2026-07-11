@@ -10,8 +10,8 @@ type TranscriptEntry = {
   timestampMs: number
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id: sessionId } = await params
+export async function POST(req: Request, { params }: { params: Promise<{ sessionId: string }> }) {
+  const { sessionId } = await params
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'User not authenticated' }, { status: 401 })
 

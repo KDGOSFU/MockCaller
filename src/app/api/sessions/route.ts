@@ -115,6 +115,9 @@ export async function POST(req: Request){
                 model: "gpt-realtime",
                 instructions: systemPrompt,
                 audio: {
+                    input: {
+                        transcription: { model: "gpt-4o-transcribe" }
+                    },
                     output: {voice : "alloy"}
                 }
              }

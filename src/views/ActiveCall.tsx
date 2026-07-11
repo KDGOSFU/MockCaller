@@ -7,8 +7,6 @@ import { createClient } from '@/utils/supabase/client';
 import { Settings, BarChart2, Mic, MicOff, PhoneOff, MapPin, User, Clock, CheckCircle2 } from 'lucide-react';
 import { colors } from '@/lib/colors';
 import styles from './ActiveCall.module.css';
-import router from 'next/router';
-
 
 /* ── Scenario type ───────────────────────────────────────────────── */
 type Scenario = {
@@ -86,6 +84,8 @@ function ActiveCallContent () {
   const scenarioId        = searchParams.get('scenarioId');
   const excludePersonaIds = new Set((searchParams.get('excludePersonaIds') ?? '').split(',').filter(Boolean));
   const { user } = useUser();
+  const router = useRouter();
+
 
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -173,38 +173,36 @@ function ActiveCallContent () {
     }
   }
 
-  function handleRealtimeEvent(event: any) {
-    switch (event.type) {
-      // AI finished a turn — grab transcript
-      case 'conversation.item.completed': {
-        const item = event.item;
-        if (item?.role === 'assistant' && item?.content?.[0]?.transcript) {
-          setTranscript(prev => [...prev, {
-            speaker: 'alumni',
-            text: item.content[0].transcript,
-            timestampMs: Date.now() - callStartTimeRef.current,
-          }]);
-        }
-        break;
+function handleRealtimeEvent(event: any) {
+  switch (event.type) {
+    // Caller's mic audio, transcribed asynchronously
+    case 'conversation.item.input_audio_transcription.completed': {
+      if (event.transcript) {
+        setTranscript(prev => [...prev, {
+          speaker: 'caller',
+          text: event.transcript,
+          timestampMs: Date.now() - callStartTimeRef.current,
+        }]);
       }
-      // User speech transcribed
-      case 'conversation.item.created': {
-        const item = event.item;
-        if (item?.role === 'user' && item?.content?.[0]?.transcript) {
-          setTranscript(prev => [...prev, {
-            speaker: 'caller',
-            text: item.content[0].transcript,
-            timestampMs: Date.now() - callStartTimeRef.current,
-          }]);
-        }
-        break;
-      }
-      default:
-        // uncomment to debug all incoming events:
-        // console.log('realtime event:', event.type, event)
-        break;
+      break;
     }
+    // AI's spoken response, transcribed as it finishes speaking
+    case 'response.output_audio_transcript.done': {
+      if (event.transcript) {
+        setTranscript(prev => [...prev, {
+          speaker: 'alumni',
+          text: event.transcript,
+          timestampMs: Date.now() - callStartTimeRef.current,
+        }]);
+      }
+      break;
+    }
+    default:
+      // Temporarily uncomment to confirm exact event types/shapes from your API version:
+      console.log('realtime event:', event.type, event)
+      break;
   }
+}
 
   // Clean up on unmount
   useEffect(() => () => { stopMicrophone(); stopWebRTC(); }, []);

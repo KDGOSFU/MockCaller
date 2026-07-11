@@ -8,8 +8,8 @@ import { buildEvaluationPrompt } from '@/prompts/evaluationPrompt'
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id: sessionId } = await params
+export async function POST(req: Request, { params }: { params: Promise<{ sessionId: string }> }) {
+  const { sessionId } = await params
   const { userId } = await auth()
   if (!userId) return NextResponse.json({ error: 'User not authenticated' }, { status: 401 })
 
@@ -92,9 +92,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         objectionsEncountered: parsed.objectionsEncountered ?? [],
         askMade: parsed.askMade ?? false,
         askAccepted: parsed.askAccepted ?? null,
-        fillerWordCount: discouragingStats.totalCount,
-        fillerWordRate: discouragingStats.rate,
-        topFillerWords: discouragingStats.topWords,
+        discouragingWordCount: discouragingStats.totalCount,
+        discouragingWordRate: discouragingStats.rate,
+        topDiscouragingWords: discouragingStats.topWords,
       },
     }),
   ])
