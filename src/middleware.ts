@@ -15,13 +15,15 @@ export default clerkMiddleware(async (auth, request) => {
 
   const role = (sessionClaims?.publicMetadata as { role?: string } | undefined)?.role
 
-  if (!role) return NextResponse.next()
-
-  // After login, route to the correct dashboard based on role
-  if (isRootRoute(request)) {
+  // Home always lands on the role's main menu. Session tokens often omit
+  // publicMetadata, so a missing role falls through to the page, which reads
+  // the full Clerk user and redirects.
+  if (isRootRoute(request) && role) {
     const dest = role === 'manager' ? '/managers-dashboard' : '/trainee/dashboard'
     return NextResponse.redirect(new URL(dest, request.url))
   }
+
+  if (!role) return NextResponse.next()
 
   if (isManagerRoute(request) && role !== 'manager') {
     return NextResponse.redirect(new URL('/trainee/dashboard', request.url))
